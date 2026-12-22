@@ -5,9 +5,11 @@ import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
 import { I18nProvider } from "@videojs/react/i18n";
 import { LiveVideoSkin } from "@/components/videojs/live-video/skin";
 import type { CSSProperties } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import { useLocale } from "next-intl";
+import { useMounted } from "@/app/hooks/useMounted";
 import useSettingsStore from "@/app/store/useSettingsStore";
+import useTheaterModeStore from "@/app/store/useTheaterModeStore";
 import VideoPlayerHideChatIcon from "./PlayerHideChatIcon";
 import VideoPlayerTheaterModeIcon from "./PlayerTheaterModeIcon";
 import classes from "./LiveStreamPlayer.module.css";
@@ -48,16 +50,10 @@ export default function LiveStreamPlayer({
 }: LiveStreamPlayerProps) {
   const player = useRef<HTMLVideoElement>(null);
   const returnToLiveOnPlay = useRef(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const locale = useLocale();
   const autoplayVideo = useSettingsStore((state) => state.autoplayVideo);
-  const videoTheaterMode = useSettingsStore(
-    (state) => state.videoTheaterMode,
-  );
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const videoTheaterMode = useTheaterModeStore((state) => state.active);
 
   const applyStoredVolume = useCallback(() => {
     const el = player.current;
@@ -100,6 +96,7 @@ export default function LiveStreamPlayer({
         <LiveVideoSkin
           className={playerClassName}
           style={skinStyle}
+          dvr={false}
           customControls={<LiveStreamCustomControls />}
         >
           <HlsJsVideo

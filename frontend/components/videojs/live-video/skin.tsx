@@ -19,10 +19,12 @@ import { DefaultLiveVideoControls } from './layout/controls';
 export interface LiveVideoSkinProps extends Omit<NonNullable<ComponentProps<typeof Container>>, 'children'> {
   children?: ReactNode;
   customControls?: ReactNode;
+  /** Whether the stream can be rewound; false hides the timeline, seek, and speed controls. */
+  dvr?: boolean;
   renderPoster?: NonNullable<ComponentProps<typeof Poster>>['renderImage'];
 }
 
-export function LiveVideoSkin({ children, className, customControls, renderPoster, ...props }: LiveVideoSkinProps = {}) {
+export function LiveVideoSkin({ children, className, customControls, dvr = true, renderPoster, ...props }: LiveVideoSkinProps = {}) {
   return (
     <Container className={cn('video-skin', className)} data-theme="default" data-preset="live-video" {...props}>
       {children}
@@ -30,9 +32,9 @@ export function LiveVideoSkin({ children, className, customControls, renderPoste
       <BufferingIndicator />
       <ErrorDialog />
       <Title />
-      <DefaultLiveVideoControls customControls={customControls} />
-      <LiveVideoHotkeys />
-      <LiveVideoGestures />
+      <DefaultLiveVideoControls customControls={customControls} dvr={dvr} />
+      <LiveVideoHotkeys dvr={dvr} />
+      <LiveVideoGestures dvr={dvr} />
       <LiveVideoStatusIndicators />
     </Container>
   );

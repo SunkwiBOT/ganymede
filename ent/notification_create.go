@@ -126,6 +126,20 @@ func (_c *NotificationCreate) SetNillableTriggerLiveEnded(v *bool) *Notification
 	return _c
 }
 
+// SetTriggerSystemWarning sets the "trigger_system_warning" field.
+func (_c *NotificationCreate) SetTriggerSystemWarning(v bool) *NotificationCreate {
+	_c.mutation.SetTriggerSystemWarning(v)
+	return _c
+}
+
+// SetNillableTriggerSystemWarning sets the "trigger_system_warning" field if the given value is not nil.
+func (_c *NotificationCreate) SetNillableTriggerSystemWarning(v *bool) *NotificationCreate {
+	if v != nil {
+		_c.SetTriggerSystemWarning(*v)
+	}
+	return _c
+}
+
 // SetVideoSuccessTemplate sets the "video_success_template" field.
 func (_c *NotificationCreate) SetVideoSuccessTemplate(v string) *NotificationCreate {
 	_c.mutation.SetVideoSuccessTemplate(v)
@@ -192,6 +206,20 @@ func (_c *NotificationCreate) SetLiveEndedTemplate(v string) *NotificationCreate
 func (_c *NotificationCreate) SetNillableLiveEndedTemplate(v *string) *NotificationCreate {
 	if v != nil {
 		_c.SetLiveEndedTemplate(*v)
+	}
+	return _c
+}
+
+// SetSystemWarningTemplate sets the "system_warning_template" field.
+func (_c *NotificationCreate) SetSystemWarningTemplate(v string) *NotificationCreate {
+	_c.mutation.SetSystemWarningTemplate(v)
+	return _c
+}
+
+// SetNillableSystemWarningTemplate sets the "system_warning_template" field if the given value is not nil.
+func (_c *NotificationCreate) SetNillableSystemWarningTemplate(v *string) *NotificationCreate {
+	if v != nil {
+		_c.SetSystemWarningTemplate(*v)
 	}
 	return _c
 }
@@ -367,6 +395,10 @@ func (_c *NotificationCreate) defaults() {
 		v := notification.DefaultTriggerLiveEnded
 		_c.mutation.SetTriggerLiveEnded(v)
 	}
+	if _, ok := _c.mutation.TriggerSystemWarning(); !ok {
+		v := notification.DefaultTriggerSystemWarning
+		_c.mutation.SetTriggerSystemWarning(v)
+	}
 	if _, ok := _c.mutation.VideoSuccessTemplate(); !ok {
 		v := notification.DefaultVideoSuccessTemplate
 		_c.mutation.SetVideoSuccessTemplate(v)
@@ -386,6 +418,10 @@ func (_c *NotificationCreate) defaults() {
 	if _, ok := _c.mutation.LiveEndedTemplate(); !ok {
 		v := notification.DefaultLiveEndedTemplate
 		_c.mutation.SetLiveEndedTemplate(v)
+	}
+	if _, ok := _c.mutation.SystemWarningTemplate(); !ok {
+		v := notification.DefaultSystemWarningTemplate
+		_c.mutation.SetSystemWarningTemplate(v)
 	}
 	if _, ok := _c.mutation.AppriseUrls(); !ok {
 		v := notification.DefaultAppriseUrls
@@ -465,6 +501,9 @@ func (_c *NotificationCreate) check() error {
 	if _, ok := _c.mutation.TriggerLiveEnded(); !ok {
 		return &ValidationError{Name: "trigger_live_ended", err: errors.New(`ent: missing required field "Notification.trigger_live_ended"`)}
 	}
+	if _, ok := _c.mutation.TriggerSystemWarning(); !ok {
+		return &ValidationError{Name: "trigger_system_warning", err: errors.New(`ent: missing required field "Notification.trigger_system_warning"`)}
+	}
 	if _, ok := _c.mutation.VideoSuccessTemplate(); !ok {
 		return &ValidationError{Name: "video_success_template", err: errors.New(`ent: missing required field "Notification.video_success_template"`)}
 	}
@@ -503,6 +542,14 @@ func (_c *NotificationCreate) check() error {
 	if v, ok := _c.mutation.LiveEndedTemplate(); ok {
 		if err := notification.LiveEndedTemplateValidator(v); err != nil {
 			return &ValidationError{Name: "live_ended_template", err: fmt.Errorf(`ent: validator failed for field "Notification.live_ended_template": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.SystemWarningTemplate(); !ok {
+		return &ValidationError{Name: "system_warning_template", err: errors.New(`ent: missing required field "Notification.system_warning_template"`)}
+	}
+	if v, ok := _c.mutation.SystemWarningTemplate(); ok {
+		if err := notification.SystemWarningTemplateValidator(v); err != nil {
+			return &ValidationError{Name: "system_warning_template", err: fmt.Errorf(`ent: validator failed for field "Notification.system_warning_template": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.AppriseUrls(); ok {
@@ -614,6 +661,10 @@ func (_c *NotificationCreate) createSpec() (*Notification, *sqlgraph.CreateSpec)
 		_spec.SetField(notification.FieldTriggerLiveEnded, field.TypeBool, value)
 		_node.TriggerLiveEnded = value
 	}
+	if value, ok := _c.mutation.TriggerSystemWarning(); ok {
+		_spec.SetField(notification.FieldTriggerSystemWarning, field.TypeBool, value)
+		_node.TriggerSystemWarning = value
+	}
 	if value, ok := _c.mutation.VideoSuccessTemplate(); ok {
 		_spec.SetField(notification.FieldVideoSuccessTemplate, field.TypeString, value)
 		_node.VideoSuccessTemplate = value
@@ -633,6 +684,10 @@ func (_c *NotificationCreate) createSpec() (*Notification, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.LiveEndedTemplate(); ok {
 		_spec.SetField(notification.FieldLiveEndedTemplate, field.TypeString, value)
 		_node.LiveEndedTemplate = value
+	}
+	if value, ok := _c.mutation.SystemWarningTemplate(); ok {
+		_spec.SetField(notification.FieldSystemWarningTemplate, field.TypeString, value)
+		_node.SystemWarningTemplate = value
 	}
 	if value, ok := _c.mutation.AppriseUrls(); ok {
 		_spec.SetField(notification.FieldAppriseUrls, field.TypeString, value)
@@ -822,6 +877,18 @@ func (u *NotificationUpsert) UpdateTriggerLiveEnded() *NotificationUpsert {
 	return u
 }
 
+// SetTriggerSystemWarning sets the "trigger_system_warning" field.
+func (u *NotificationUpsert) SetTriggerSystemWarning(v bool) *NotificationUpsert {
+	u.Set(notification.FieldTriggerSystemWarning, v)
+	return u
+}
+
+// UpdateTriggerSystemWarning sets the "trigger_system_warning" field to the value that was provided on create.
+func (u *NotificationUpsert) UpdateTriggerSystemWarning() *NotificationUpsert {
+	u.SetExcluded(notification.FieldTriggerSystemWarning)
+	return u
+}
+
 // SetVideoSuccessTemplate sets the "video_success_template" field.
 func (u *NotificationUpsert) SetVideoSuccessTemplate(v string) *NotificationUpsert {
 	u.Set(notification.FieldVideoSuccessTemplate, v)
@@ -879,6 +946,18 @@ func (u *NotificationUpsert) SetLiveEndedTemplate(v string) *NotificationUpsert 
 // UpdateLiveEndedTemplate sets the "live_ended_template" field to the value that was provided on create.
 func (u *NotificationUpsert) UpdateLiveEndedTemplate() *NotificationUpsert {
 	u.SetExcluded(notification.FieldLiveEndedTemplate)
+	return u
+}
+
+// SetSystemWarningTemplate sets the "system_warning_template" field.
+func (u *NotificationUpsert) SetSystemWarningTemplate(v string) *NotificationUpsert {
+	u.Set(notification.FieldSystemWarningTemplate, v)
+	return u
+}
+
+// UpdateSystemWarningTemplate sets the "system_warning_template" field to the value that was provided on create.
+func (u *NotificationUpsert) UpdateSystemWarningTemplate() *NotificationUpsert {
+	u.SetExcluded(notification.FieldSystemWarningTemplate)
 	return u
 }
 
@@ -1149,6 +1228,20 @@ func (u *NotificationUpsertOne) UpdateTriggerLiveEnded() *NotificationUpsertOne 
 	})
 }
 
+// SetTriggerSystemWarning sets the "trigger_system_warning" field.
+func (u *NotificationUpsertOne) SetTriggerSystemWarning(v bool) *NotificationUpsertOne {
+	return u.Update(func(s *NotificationUpsert) {
+		s.SetTriggerSystemWarning(v)
+	})
+}
+
+// UpdateTriggerSystemWarning sets the "trigger_system_warning" field to the value that was provided on create.
+func (u *NotificationUpsertOne) UpdateTriggerSystemWarning() *NotificationUpsertOne {
+	return u.Update(func(s *NotificationUpsert) {
+		s.UpdateTriggerSystemWarning()
+	})
+}
+
 // SetVideoSuccessTemplate sets the "video_success_template" field.
 func (u *NotificationUpsertOne) SetVideoSuccessTemplate(v string) *NotificationUpsertOne {
 	return u.Update(func(s *NotificationUpsert) {
@@ -1216,6 +1309,20 @@ func (u *NotificationUpsertOne) SetLiveEndedTemplate(v string) *NotificationUpse
 func (u *NotificationUpsertOne) UpdateLiveEndedTemplate() *NotificationUpsertOne {
 	return u.Update(func(s *NotificationUpsert) {
 		s.UpdateLiveEndedTemplate()
+	})
+}
+
+// SetSystemWarningTemplate sets the "system_warning_template" field.
+func (u *NotificationUpsertOne) SetSystemWarningTemplate(v string) *NotificationUpsertOne {
+	return u.Update(func(s *NotificationUpsert) {
+		s.SetSystemWarningTemplate(v)
+	})
+}
+
+// UpdateSystemWarningTemplate sets the "system_warning_template" field to the value that was provided on create.
+func (u *NotificationUpsertOne) UpdateSystemWarningTemplate() *NotificationUpsertOne {
+	return u.Update(func(s *NotificationUpsert) {
+		s.UpdateSystemWarningTemplate()
 	})
 }
 
@@ -1668,6 +1775,20 @@ func (u *NotificationUpsertBulk) UpdateTriggerLiveEnded() *NotificationUpsertBul
 	})
 }
 
+// SetTriggerSystemWarning sets the "trigger_system_warning" field.
+func (u *NotificationUpsertBulk) SetTriggerSystemWarning(v bool) *NotificationUpsertBulk {
+	return u.Update(func(s *NotificationUpsert) {
+		s.SetTriggerSystemWarning(v)
+	})
+}
+
+// UpdateTriggerSystemWarning sets the "trigger_system_warning" field to the value that was provided on create.
+func (u *NotificationUpsertBulk) UpdateTriggerSystemWarning() *NotificationUpsertBulk {
+	return u.Update(func(s *NotificationUpsert) {
+		s.UpdateTriggerSystemWarning()
+	})
+}
+
 // SetVideoSuccessTemplate sets the "video_success_template" field.
 func (u *NotificationUpsertBulk) SetVideoSuccessTemplate(v string) *NotificationUpsertBulk {
 	return u.Update(func(s *NotificationUpsert) {
@@ -1735,6 +1856,20 @@ func (u *NotificationUpsertBulk) SetLiveEndedTemplate(v string) *NotificationUps
 func (u *NotificationUpsertBulk) UpdateLiveEndedTemplate() *NotificationUpsertBulk {
 	return u.Update(func(s *NotificationUpsert) {
 		s.UpdateLiveEndedTemplate()
+	})
+}
+
+// SetSystemWarningTemplate sets the "system_warning_template" field.
+func (u *NotificationUpsertBulk) SetSystemWarningTemplate(v string) *NotificationUpsertBulk {
+	return u.Update(func(s *NotificationUpsert) {
+		s.SetSystemWarningTemplate(v)
+	})
+}
+
+// UpdateSystemWarningTemplate sets the "system_warning_template" field to the value that was provided on create.
+func (u *NotificationUpsertBulk) UpdateSystemWarningTemplate() *NotificationUpsertBulk {
+	return u.Update(func(s *NotificationUpsert) {
+		s.UpdateSystemWarningTemplate()
 	})
 }
 

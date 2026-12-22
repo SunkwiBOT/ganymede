@@ -26,6 +26,7 @@ export enum NotificationEventType {
   Error = "error",
   IsLive = "is_live",
   LiveEnded = "live_ended",
+  SystemWarning = "system_warning",
 }
 
 export interface Notification {
@@ -39,11 +40,13 @@ export interface Notification {
   trigger_error: boolean;
   trigger_is_live: boolean;
   trigger_live_ended: boolean;
+  trigger_system_warning: boolean;
   video_success_template: string;
   live_success_template: string;
   error_template: string;
   is_live_template: string;
   live_ended_template: string;
+  system_warning_template: string;
   apprise_urls: string;
   apprise_title: string;
   apprise_type: AppriseType;

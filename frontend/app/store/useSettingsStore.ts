@@ -6,7 +6,6 @@ interface SettingsState {
   adminItemsPerPage: number;
   chatPlaybackSmoothScroll: boolean;
   chatOnLeft: boolean;
-  videoTheaterMode: boolean;
   hideChat: boolean;
   showChatHistogram: boolean;
   showProcessingVideosInRecentlyArchived: boolean;
@@ -19,7 +18,6 @@ interface SettingsState {
   setAdminItemsPerPage: (limit: number) => void;
   setChatPlaybackSmoothScroll: (smooth: boolean) => void;
   setChatOnLeft: (show: boolean) => void;
-  setVideoTheaterMode: (theaterMode: boolean) => void;
   setHideChat: (hide: boolean) => void;
   setShowChatHistogram: (show: boolean) => void;
   setShowProcessingVideosInRecentlyArchived: (show: boolean) => void;
@@ -39,7 +37,6 @@ const useSettingsStore = create<SettingsState>()(
       adminItemsPerPage: 20,
       chatPlaybackSmoothScroll: false,
       chatOnLeft: false,
-      videoTheaterMode: false,
       hideChat: false,
       showChatHistogram: true,
       showProcessingVideosInRecentlyArchived: true,
@@ -58,9 +55,6 @@ const useSettingsStore = create<SettingsState>()(
         set({ chatPlaybackSmoothScroll: smooth }),
 
       setChatOnLeft: (show: boolean) => set({ chatOnLeft: show }),
-
-      setVideoTheaterMode: (theaterMode: boolean) =>
-        set({ videoTheaterMode: theaterMode }),
 
       setHideChat: (hide: boolean) => set({ hideChat: hide }),
 

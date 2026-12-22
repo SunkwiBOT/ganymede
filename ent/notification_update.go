@@ -154,6 +154,20 @@ func (_u *NotificationUpdate) SetNillableTriggerLiveEnded(v *bool) *Notification
 	return _u
 }
 
+// SetTriggerSystemWarning sets the "trigger_system_warning" field.
+func (_u *NotificationUpdate) SetTriggerSystemWarning(v bool) *NotificationUpdate {
+	_u.mutation.SetTriggerSystemWarning(v)
+	return _u
+}
+
+// SetNillableTriggerSystemWarning sets the "trigger_system_warning" field if the given value is not nil.
+func (_u *NotificationUpdate) SetNillableTriggerSystemWarning(v *bool) *NotificationUpdate {
+	if v != nil {
+		_u.SetTriggerSystemWarning(*v)
+	}
+	return _u
+}
+
 // SetVideoSuccessTemplate sets the "video_success_template" field.
 func (_u *NotificationUpdate) SetVideoSuccessTemplate(v string) *NotificationUpdate {
 	_u.mutation.SetVideoSuccessTemplate(v)
@@ -220,6 +234,20 @@ func (_u *NotificationUpdate) SetLiveEndedTemplate(v string) *NotificationUpdate
 func (_u *NotificationUpdate) SetNillableLiveEndedTemplate(v *string) *NotificationUpdate {
 	if v != nil {
 		_u.SetLiveEndedTemplate(*v)
+	}
+	return _u
+}
+
+// SetSystemWarningTemplate sets the "system_warning_template" field.
+func (_u *NotificationUpdate) SetSystemWarningTemplate(v string) *NotificationUpdate {
+	_u.mutation.SetSystemWarningTemplate(v)
+	return _u
+}
+
+// SetNillableSystemWarningTemplate sets the "system_warning_template" field if the given value is not nil.
+func (_u *NotificationUpdate) SetNillableSystemWarningTemplate(v *string) *NotificationUpdate {
+	if v != nil {
+		_u.SetSystemWarningTemplate(*v)
 	}
 	return _u
 }
@@ -401,6 +429,11 @@ func (_u *NotificationUpdate) check() error {
 			return &ValidationError{Name: "live_ended_template", err: fmt.Errorf(`ent: validator failed for field "Notification.live_ended_template": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.SystemWarningTemplate(); ok {
+		if err := notification.SystemWarningTemplateValidator(v); err != nil {
+			return &ValidationError{Name: "system_warning_template", err: fmt.Errorf(`ent: validator failed for field "Notification.system_warning_template": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.AppriseUrls(); ok {
 		if err := notification.AppriseUrlsValidator(v); err != nil {
 			return &ValidationError{Name: "apprise_urls", err: fmt.Errorf(`ent: validator failed for field "Notification.apprise_urls": %w`, err)}
@@ -468,6 +501,9 @@ func (_u *NotificationUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.TriggerLiveEnded(); ok {
 		_spec.SetField(notification.FieldTriggerLiveEnded, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.TriggerSystemWarning(); ok {
+		_spec.SetField(notification.FieldTriggerSystemWarning, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.VideoSuccessTemplate(); ok {
 		_spec.SetField(notification.FieldVideoSuccessTemplate, field.TypeString, value)
 	}
@@ -482,6 +518,9 @@ func (_u *NotificationUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.LiveEndedTemplate(); ok {
 		_spec.SetField(notification.FieldLiveEndedTemplate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.SystemWarningTemplate(); ok {
+		_spec.SetField(notification.FieldSystemWarningTemplate, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.AppriseUrls(); ok {
 		_spec.SetField(notification.FieldAppriseUrls, field.TypeString, value)
@@ -656,6 +695,20 @@ func (_u *NotificationUpdateOne) SetNillableTriggerLiveEnded(v *bool) *Notificat
 	return _u
 }
 
+// SetTriggerSystemWarning sets the "trigger_system_warning" field.
+func (_u *NotificationUpdateOne) SetTriggerSystemWarning(v bool) *NotificationUpdateOne {
+	_u.mutation.SetTriggerSystemWarning(v)
+	return _u
+}
+
+// SetNillableTriggerSystemWarning sets the "trigger_system_warning" field if the given value is not nil.
+func (_u *NotificationUpdateOne) SetNillableTriggerSystemWarning(v *bool) *NotificationUpdateOne {
+	if v != nil {
+		_u.SetTriggerSystemWarning(*v)
+	}
+	return _u
+}
+
 // SetVideoSuccessTemplate sets the "video_success_template" field.
 func (_u *NotificationUpdateOne) SetVideoSuccessTemplate(v string) *NotificationUpdateOne {
 	_u.mutation.SetVideoSuccessTemplate(v)
@@ -722,6 +775,20 @@ func (_u *NotificationUpdateOne) SetLiveEndedTemplate(v string) *NotificationUpd
 func (_u *NotificationUpdateOne) SetNillableLiveEndedTemplate(v *string) *NotificationUpdateOne {
 	if v != nil {
 		_u.SetLiveEndedTemplate(*v)
+	}
+	return _u
+}
+
+// SetSystemWarningTemplate sets the "system_warning_template" field.
+func (_u *NotificationUpdateOne) SetSystemWarningTemplate(v string) *NotificationUpdateOne {
+	_u.mutation.SetSystemWarningTemplate(v)
+	return _u
+}
+
+// SetNillableSystemWarningTemplate sets the "system_warning_template" field if the given value is not nil.
+func (_u *NotificationUpdateOne) SetNillableSystemWarningTemplate(v *string) *NotificationUpdateOne {
+	if v != nil {
+		_u.SetSystemWarningTemplate(*v)
 	}
 	return _u
 }
@@ -916,6 +983,11 @@ func (_u *NotificationUpdateOne) check() error {
 			return &ValidationError{Name: "live_ended_template", err: fmt.Errorf(`ent: validator failed for field "Notification.live_ended_template": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.SystemWarningTemplate(); ok {
+		if err := notification.SystemWarningTemplateValidator(v); err != nil {
+			return &ValidationError{Name: "system_warning_template", err: fmt.Errorf(`ent: validator failed for field "Notification.system_warning_template": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.AppriseUrls(); ok {
 		if err := notification.AppriseUrlsValidator(v); err != nil {
 			return &ValidationError{Name: "apprise_urls", err: fmt.Errorf(`ent: validator failed for field "Notification.apprise_urls": %w`, err)}
@@ -1000,6 +1072,9 @@ func (_u *NotificationUpdateOne) sqlSave(ctx context.Context) (_node *Notificati
 	if value, ok := _u.mutation.TriggerLiveEnded(); ok {
 		_spec.SetField(notification.FieldTriggerLiveEnded, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.TriggerSystemWarning(); ok {
+		_spec.SetField(notification.FieldTriggerSystemWarning, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.VideoSuccessTemplate(); ok {
 		_spec.SetField(notification.FieldVideoSuccessTemplate, field.TypeString, value)
 	}
@@ -1014,6 +1089,9 @@ func (_u *NotificationUpdateOne) sqlSave(ctx context.Context) (_node *Notificati
 	}
 	if value, ok := _u.mutation.LiveEndedTemplate(); ok {
 		_spec.SetField(notification.FieldLiveEndedTemplate, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.SystemWarningTemplate(); ok {
+		_spec.SetField(notification.FieldSystemWarningTemplate, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.AppriseUrls(); ok {
 		_spec.SetField(notification.FieldAppriseUrls, field.TypeString, value)

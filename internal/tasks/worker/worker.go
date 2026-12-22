@@ -3,6 +3,7 @@ package tasks_worker
 import (
 	"context"
 	"fmt"
+	"os"
 	"strconv"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/zibbp/ganymede/internal/live"
 	"github.com/zibbp/ganymede/internal/notification"
 	"github.com/zibbp/ganymede/internal/platform"
+	"github.com/zibbp/ganymede/internal/storage"
 	"github.com/zibbp/ganymede/internal/tasks"
 	tasks_periodic "github.com/zibbp/ganymede/internal/tasks/periodic"
 	"github.com/zibbp/ganymede/internal/tasks/registry"
@@ -27,11 +29,13 @@ import (
 type RiverWorkerInput struct {
 	Context                 context.Context
 	DB_URL                  string
+	DBMaxConns              int // caps the River pool; 0 keeps pgxpool defaults
 	DB                      *database.Database
 	LiveService             *live.Service
 	PlatformTwitch          platform.Platform
 	NotificationService     *notification.Service
 	Enqueuer                tasks_shared.Enqueuer
+	StorageChecker          storage.Checker
 	VideoDownloadWorkers    int
 	VideoPostProcessWorkers int
 	ChatDownloadWorkers     int
@@ -72,6 +76,9 @@ func NewRiverWorker(input RiverWorkerInput) (*RiverWorkerClient, error) {
 	rc.Ctx = context.WithValue(rc.Ctx, tasks_shared.NotificationServiceKey, input.NotificationService)
 	rc.Ctx = context.WithValue(rc.Ctx, tasks_shared.LiveServiceKey, input.LiveService)
 	rc.Ctx = context.WithValue(rc.Ctx, tasks_shared.EnqueuerKey, input.Enqueuer)
+	if input.StorageChecker != nil {
+		rc.Ctx = context.WithValue(rc.Ctx, tasks_shared.StorageCheckerKey, input.StorageChecker)
+	}
 
 	periodicTasks, err := getPeriodicTasks()
 	if err != nil {
@@ -87,7 +94,7 @@ func NewRiverWorker(input RiverWorkerInput) (*RiverWorkerClient, error) {
 	}
 
 	// create postgres pool connection
-	pool, err := pgxpool.New(rc.Ctx, input.DB_URL)
+	pool, err := database.NewPgxPool(rc.Ctx, input.DB_URL, input.DBMaxConns)
 	if err != nil {
 		return rc, fmt.Errorf("error connecting to postgres: %v", err)
 	}
@@ -155,6 +162,11 @@ func (rc *RiverWorkerClient) Close() error {
 }
 
 func getPeriodicTasks() ([]periodicTask, error) {
+	// Tests trigger periodic jobs explicitly when needed.
+	if os.Getenv("TESTS_DISABLE_PERIODIC_JOBS") == "true" {
+		return nil, nil
+	}
+
 	env := config.GetEnvConfig()
 	midnightCron, err := cron.ParseStandard("0 0 * * *")
 	if err != nil {
@@ -178,6 +190,13 @@ func getPeriodicTasks() ([]periodicTask, error) {
 		newPeriodicTask(tasks.TaskArchiveWatchdog, river.PeriodicInterval(time.Minute), "1m", true,
 			func() (river.JobArgs, *river.InsertOpts) {
 				return tasks.WatchdogArgs{}, periodicInsertOpts(time.Minute)
+			},
+		),
+
+		// Watch temp-directory free space; warn when it gets low.
+		newPeriodicTask(tasks.TaskStorageWatchdog, river.PeriodicInterval(time.Minute), "1m", true,
+			func() (river.JobArgs, *river.InsertOpts) {
+				return tasks.StorageWatchdogArgs{}, periodicInsertOpts(time.Minute)
 			},
 		),
 

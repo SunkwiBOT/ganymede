@@ -7,6 +7,8 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"path"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -187,8 +189,8 @@ func newSessionSkipper(env config.EnvConfig) middleware.Skipper {
 		return sessionSkipper
 	}
 	mediaPrefixes := []string{
-		strings.TrimSuffix(env.VideosDir, "/") + "/",
-		strings.TrimSuffix(env.TempDir, "/") + "/",
+		mediaRoutePrefix(env.VideosDir) + "/",
+		mediaRoutePrefix(env.TempDir) + "/",
 	}
 	return func(c echo.Context) bool {
 		p := c.Request().URL.Path
@@ -223,15 +225,20 @@ func (h *Handler) mapRoutes() {
 
 	// Static files if not using nginx
 	env := config.GetEnvConfig()
+	// Media routes are derived from the configured directories. Development
+	// values may be relative (dev/videos), so normalize the URL prefix: route
+	// patterns and http.StripPrefix require the leading slash in every case.
+	videosPrefix := mediaRoutePrefix(env.VideosDir)
+	tempPrefix := mediaRoutePrefix(env.TempDir)
 	// Use one handler for both GET + HEAD
-	videosH := echo.WrapHandler(http.StripPrefix(env.VideosDir, http.FileServer(http.Dir(env.VideosDir))))
-	tempH := echo.WrapHandler(http.StripPrefix(env.TempDir, http.FileServer(http.Dir(env.TempDir))))
+	videosH := echo.WrapHandler(http.StripPrefix(videosPrefix, http.FileServer(http.Dir(env.VideosDir))))
+	tempH := echo.WrapHandler(http.StripPrefix(tempPrefix, http.FileServer(http.Dir(env.TempDir))))
 
-	h.Server.GET(env.VideosDir+"/*", videosH, RequireLoginMiddleware)
-	h.Server.HEAD(env.VideosDir+"/*", videosH, RequireLoginMiddleware)
+	h.Server.GET(videosPrefix+"/*", videosH, RequireLoginMiddleware)
+	h.Server.HEAD(videosPrefix+"/*", videosH, RequireLoginMiddleware)
 
-	h.Server.GET(env.TempDir+"/*", tempH, RequireLoginMiddleware)
-	h.Server.HEAD(env.TempDir+"/*", tempH, RequireLoginMiddleware)
+	h.Server.GET(tempPrefix+"/*", tempH, RequireLoginMiddleware)
+	h.Server.HEAD(tempPrefix+"/*", tempH, RequireLoginMiddleware)
 
 	// RiverUI
 	h.Server.Any("/riverui/", echo.WrapHandler(h.RiverUIServer), SessionRole(utils.EditorRole))
@@ -247,6 +254,11 @@ func (h *Handler) mapRoutes() {
 	// create v1 group and setup v1 routes
 	v1 := h.Server.Group("/api/v1")
 	groupV1Routes(v1, h)
+}
+
+// mediaRoutePrefix returns the URL path for dir, starting with "/".
+func mediaRoutePrefix(dir string) string {
+	return path.Clean("/" + filepath.ToSlash(dir))
 }
 
 func groupV1Routes(e *echo.Group, h *Handler) {

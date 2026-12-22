@@ -1,15 +1,17 @@
 "use client"
 import { ArchiveStatus, isArchiveActive } from "@/app/util/archiveStatus";
 import { Platform, useFetchVideo, useGetVideoClips, VideoType } from "@/app/hooks/useVideos";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import classes from "./VideoPage.module.css"
-import { Box, Container, useComputedColorScheme, useMantineTheme } from "@mantine/core";
+import { Box, Container, useMantineTheme } from "@mantine/core";
 import RecordingNotice from "@/app/components/videos/RecordingNotice";
 import VideoPlayer from "@/app/components/videos/Player";
 import VideoTitleBar from "@/app/components/videos/TitleBar";
 import ChatPlayer from "@/app/components/videos/ChatPlayer";
+import TwitchLiveChat from "@/app/components/videos/TwitchLiveChat";
 import GanymedeLoadingText from "@/app/components/utils/GanymedeLoadingText";
 import useSettingsStore from "@/app/store/useSettingsStore";
+import useTheaterModeStore from "@/app/store/useTheaterModeStore";
 import { useFullscreenDocument, useMediaQuery } from "@mantine/hooks";
 import { env } from "next-runtime-env";
 import VideoLoginRequired from "@/app/components/videos/LoginRequired";
@@ -22,37 +24,6 @@ import { useTranslations } from "next-intl";
 interface Params {
   id: string;
 }
-
-const TwitchLiveChat = ({ channelName }: { channelName: string }) => {
-  const [parentHost, setParentHost] = useState<string | null>(null);
-  const computedColorScheme = useComputedColorScheme('dark', { getInitialValueInEffect: true });
-
-  useEffect(() => {
-    setParentHost(window.location.hostname);
-  }, []);
-
-  const chatSrc = useMemo(() => {
-    if (!parentHost || !channelName) return "";
-
-    const params = new URLSearchParams();
-    params.append("parent", parentHost);
-    if (computedColorScheme === "dark") {
-      params.append("darkpopout", "");
-    }
-
-    return `https://www.twitch.tv/embed/${encodeURIComponent(channelName)}/chat?${params.toString()}`;
-  }, [channelName, computedColorScheme, parentHost]);
-
-  if (!chatSrc) return null;
-
-  return (
-    <iframe
-      className={classes.twitchChatEmbed}
-      src={chatSrc}
-      title={`Twitch chat ${channelName}`}
-    />
-  );
-};
 
 type NotesDraft = {
   videoId: string;
@@ -71,7 +42,8 @@ const VideoPage = ({ params }: { params: Promise<Params> }) => {
   const t = useTranslations("VideoPage");
   const loginRequired = env('NEXT_PUBLIC_REQUIRE_LOGIN') == "true" && !isLoggedIn;
 
-  const videoTheaterMode = useSettingsStore((state) => state.videoTheaterMode);
+  const theaterModeActive = useTheaterModeStore((state) => state.active);
+  const setTheaterModeActive = useTheaterModeStore((state) => state.setActive);
   const hideChat = useSettingsStore((state) => state.hideChat);
   const showChatHistogram = useSettingsStore((state) => state.showChatHistogram);
   const chatOnLeft = useSettingsStore((state) => state.chatOnLeft);
@@ -92,6 +64,22 @@ const VideoPage = ({ params }: { params: Promise<Params> }) => {
   useEffect(() => {
     document.title = `${data?.title}`;
   }, [data?.title]);
+
+  const isRecordingWithoutPreview =
+    !isPending && !isError && !!data &&
+    isArchiveActive(data.status) && !data.live_preview_available;
+  const canShowPlayer =
+    !isPending && !isError && !!data &&
+    !loginRequired && !isRecordingWithoutPreview;
+  const theaterModeVisible = theaterModeActive && canShowPlayer;
+
+  useEffect(() => {
+    if (!canShowPlayer) setTheaterModeActive(false);
+  }, [canShowPlayer, setTheaterModeActive]);
+
+  useEffect(() => {
+    return () => setTheaterModeActive(false);
+  }, [id, setTheaterModeActive]);
 
   if (loginRequired) {
     return <VideoLoginRequired />
@@ -139,7 +127,7 @@ const VideoPage = ({ params }: { params: Promise<Params> }) => {
           <div className={
             isMobile
               ? undefined
-              : (videoTheaterMode || fullscreen ? classes.videoPlayerTheaterMode : classes.videoPlayer)
+              : (theaterModeVisible || fullscreen ? classes.videoPlayerTheaterMode : classes.videoPlayer)
           }>
             {isArchiveActive(data.status) && !data.live_preview_available ? (
               <RecordingNotice video={data} />
@@ -170,14 +158,14 @@ const VideoPage = ({ params }: { params: Promise<Params> }) => {
               className={
                 isMobile
                   ? undefined
-                  : (videoTheaterMode || fullscreen ? classes.chatColumnTheaterMode : classes.chatColumn)
+                  : (theaterModeVisible || fullscreen ? classes.chatColumnTheaterMode : classes.chatColumn)
               }
               style={isMobile ? { height: "100%" } : undefined}
             >
               {showArchivedChat ? (
                 <ChatPlayer key={data.id} video={data} playerRef={player} />
               ) : (
-                <TwitchLiveChat channelName={data.edges.channel.name} />
+                <TwitchLiveChat login={data.edges.channel.name} />
               )}
             </div>
           </div>
@@ -185,7 +173,7 @@ const VideoPage = ({ params }: { params: Promise<Params> }) => {
       </Box>
 
       {/* Title bar */}
-      {!videoTheaterMode && (
+      {!theaterModeVisible && (
         <VideoTitleBar
           video={data}
           onEditNotes={!isMobile ? openNotesPanel : undefined}

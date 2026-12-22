@@ -20,9 +20,12 @@ type Config struct {
 		ChatRender   string `json:"chat_render"`   // TwitchDownloaderCLI arguments for chat rendering.
 	} `json:"parameters"`
 	Archive struct {
-		SaveAsHls                bool `json:"save_as_hls"`                // Save as HLS rather than MP4.
-		GenerateSpriteThumbnails bool `json:"generate_sprite_thumbnails"` // Generate sprite thumbnails for scrubbing.
-		GenerateNFOFiles         bool `json:"generate_nfo_files"`         // Generate Kodi-compatible NFO sidecars for archived videos.
+		SaveAsHls                  bool `json:"save_as_hls"`                                     // Save as HLS rather than MP4.
+		GenerateSpriteThumbnails   bool `json:"generate_sprite_thumbnails"`                      // Generate sprite thumbnails for scrubbing.
+		GenerateNFOFiles           bool `json:"generate_nfo_files"`                              // Generate Kodi-compatible NFO sidecars for archived videos.
+		StorageCheckEnabled        bool `json:"storage_check_enabled"`                           // Pause new archives when the temp directory is low on space.
+		TempDirWarningThresholdGB  int  `json:"temp_dir_warning_threshold_gb" validate:"gte=0"`  // Pause new archives below this much free space (GB).
+		TempDirCriticalThresholdGB int  `json:"temp_dir_critical_threshold_gb" validate:"gte=0"` // Stop live captures below this much free space (GB).
 	} `json:"archive"`
 	StorageTemplates StorageTemplate `json:"storage_templates"` // Storage folder/file templates.
 	Livestream       struct {
@@ -204,6 +207,9 @@ func (c *Config) SetDefaults() {
 	c.Archive.SaveAsHls = false
 	c.Archive.GenerateSpriteThumbnails = true
 	c.Archive.GenerateNFOFiles = true
+	c.Archive.StorageCheckEnabled = true
+	c.Archive.TempDirWarningThresholdGB = 50
+	c.Archive.TempDirCriticalThresholdGB = 5
 
 	// storage templates
 	c.StorageTemplates.FolderTemplate = "{{date}}-{{id}}-{{type}}-{{uuid}}"

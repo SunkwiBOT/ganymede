@@ -18,6 +18,7 @@ import (
 	"github.com/zibbp/ganymede/internal/notification"
 	"github.com/zibbp/ganymede/internal/platform"
 	"github.com/zibbp/ganymede/internal/queue"
+	"github.com/zibbp/ganymede/internal/storage"
 	"github.com/zibbp/ganymede/internal/tasks"
 	tasks_client "github.com/zibbp/ganymede/internal/tasks/client"
 	tasks_worker "github.com/zibbp/ganymede/internal/tasks/worker"
@@ -51,6 +52,7 @@ func SetupWorker(ctx context.Context) (*tasks_worker.RiverWorkerClient, error) {
 	db := database.NewDatabase(ctx, database.DatabaseConnectionInput{
 		DBString: dbString,
 		IsWorker: true,
+		MaxConns: envAppConfig.DB_MAX_CONNS,
 	})
 
 	riverClient, err := tasks_client.NewRiverClient(tasks_client.RiverClientInput{
@@ -67,9 +69,8 @@ func SetupWorker(ctx context.Context) (*tasks_worker.RiverWorkerClient, error) {
 			ClientId:     envConfig.TwitchClientId,
 			ClientSecret: envConfig.TwitchClientSecret,
 		}
-		_, err = platformTwitch.Authenticate(ctx)
-		if err != nil {
-			return nil, err
+		if _, err := platformTwitch.Authenticate(ctx); err != nil {
+			log.Warn().Err(err).Msg("failed to authenticate with Twitch; continuing startup without Twitch connectivity")
 		}
 	}
 
@@ -79,18 +80,21 @@ func SetupWorker(ctx context.Context) (*tasks_worker.RiverWorkerClient, error) {
 	queueService := queue.NewService(db, vodService, channelService, riverClient)
 	blockedVodsService := blocked.NewService(db)
 	notificationService := notification.NewService(db)
-	archiveService := archive.NewService(db, channelService, vodService, queueService, blockedVodsService, riverClient, platformTwitch)
+	storageChecker := storage.NewService()
+	archiveService := archive.NewService(db, channelService, vodService, queueService, blockedVodsService, riverClient, platformTwitch, storageChecker)
 	liveService := live.NewService(db, archiveService, platformTwitch, chapterService, queueService, notificationService)
 
 	// initialize river
 	riverWorkerClient, err := tasks_worker.NewRiverWorker(tasks_worker.RiverWorkerInput{
 		Context:                 ctx,
 		DB_URL:                  dbString,
+		DBMaxConns:              envAppConfig.DB_MAX_CONNS,
 		DB:                      db,
 		LiveService:             liveService,
 		PlatformTwitch:          platformTwitch,
 		NotificationService:     notificationService,
 		Enqueuer:                riverClient,
+		StorageChecker:          storageChecker,
 		VideoDownloadWorkers:    envConfig.MaxVideoDownloadExecutions,
 		VideoPostProcessWorkers: envConfig.MaxVideoConvertExecutions,
 		ChatDownloadWorkers:     envConfig.MaxChatDownloadExecutions,

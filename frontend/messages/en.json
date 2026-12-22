@@ -60,6 +60,12 @@
     "error": "Error loading queue",
     "loading": "Loading queue",
     "cancel": "Queue item has been canceled",
+    "multiCancel": "Queue items have been canceled",
+    "multiCancelPartial": "{failed} of {total} queue items could not be fully processed. Click again to retry the remaining items.",
+    "bulk": {
+      "cancelOne": "Cancel 1 queue item",
+      "cancelMany": "Cancel {number} queue items"
+    },
     "column": {
       "id": "ID",
       "channel": "Channel",
@@ -81,8 +87,9 @@
     },
     "modal": {
       "cancel": {
-        "title": "Cancel queue item",
+        "title": "Cancel Queue Item(s)",
         "text": "Are you sure you want to cancel this queue item?",
+        "multiText": "Are you sure you want to cancel {number} queue items?",
         "description": "For live archives this will stop the video and chat download then proceed with post-processing. For VOD archives this will stop all the tasks.",
         "delete": "Delete video and video files",
         "block": "Block video ID"
@@ -313,6 +320,16 @@
       "generateSpriteThumbnailsDescription": "Generate a sprite thumbnail for the video. These are preview thumbnails when hovering over the video timeline.",
       "generateNFOFilesLabel": "Generate NFO metadata files",
       "generateNFOFilesDescription": "Generate Kodi-compatible NFO sidecars for Plex and Jellyfin. Run the Generate NFO Files task to backfill existing archives.",
+      "storageCheckEnabledLabel": "Enable storage check",
+      "storageCheckEnabledDescription": "Pause new archives when the temp directory is low on space and send a system warning notification.",
+      "tempDirWarningThresholdLabel": "Temp Directory Warning Threshold (GB)",
+      "tempDirWarningThresholdDescription": "New archives are paused when free space in the temp directory drops below this. In-flight archives still finish.",
+      "tempDirCriticalThresholdLabel": "Temp Directory Critical Threshold (GB)",
+      "tempDirCriticalThresholdDescription": "Running live captures are stopped and new archives are paused when free space drops below this.",
+      "tempDirThresholdRequired": "Required",
+      "tempDirThresholdWholeNumber": "Must be a whole number",
+      "tempDirThresholdMin": "Must be {min} or more",
+      "tempDirCriticalBelowWarning": "Critical threshold must not be greater than the warning threshold",
       "storageTemplateSettings": "Storage Template Settings",
       "storageTemplateSettingsDescription": "Customize how folders and files are named. This only applied to new files. To apply to existing files execute the migration task on the tasks page.",
       "folderTemplateText": "Folder Template",
@@ -526,7 +543,11 @@
       "actions": "Actions"
     },
     "drawer": "Watched Channel",
-    "deleteModal": "Delete Watched Channel"
+    "deleteModal": "Delete Watched Channel",
+    "selectAllButton": "Select All",
+    "bulkEditButton": "Edit {count} Selected",
+    "bulkDeleteButton": "Delete {count} Selected",
+    "clearSelectionButton": "Clear Selection"
   },
   "AdminBlockedVideosComponents": {
     "validation": {
@@ -666,7 +687,7 @@
     "deleteConfirmText": "Are you sure you want to delete this watched channel?",
     "deleteButton": "Delete Watched Channel",
     "editNotification": "Watched channel edited",
-    "createNotification": "Watched channel created",
+    "createNotification": "{count, plural, one {Watched channel created} other {# watched channels created}}",
     "failedCreateNotification": "Failed to create watched channel",
     "failedEditNotification": "Failed to edit watched channel",
     "headerText": "Read the watched channel <wiki>wiki page</wiki> for more information about each feature.",
@@ -725,10 +746,23 @@
     "blacklistCategoriesLiveDescription": "Do not archive live streams and videos that are in the selected categories",
     "categoriesLoadButton": "Load Categories",
     "categoriesSearchPlaceholder": "Search categories...",
-    "submitButton": "Create Watched Channel",
+    "categoriesCreateLabel": "Add \"{name}\"",
+    "submitButton": "Create Watched Channel(s)",
     "editButton": "Edit Watched Channel",
     "updateMetadataLabel": "Update Metadata",
-    "updateMetadataDescription": "Update live stream metadata after {minutes} minutes of the live stream archive starting. This includes thumbnails and title. Set to 0 to disable."
+    "updateMetadataDescription": "Update live stream metadata after {minutes} minutes of the live stream archive starting. This includes thumbnails and title. Set to 0 to disable.",
+    "channelsLabel": "Channel(s)",
+    "selectChannelsNotification": "Select at least one channel",
+    "bulkCreatePartialNotification": "Created {succeeded} watched channel(s), {failed} failed",
+    "bulkEditButton": "Edit {count} Watched Channels",
+    "bulkEditNotification": "{count, plural, one {Watched channel edited} other {# watched channels edited}}",
+    "bulkEditPartialNotification": "Edited {succeeded} watched channel(s), {failed} failed",
+    "bulkEditAlertTitle": "Editing {count} watched channels",
+    "bulkEditAlertText": "Every setting below, including title regexes and categories, will overwrite the existing values on all selected channels.",
+    "bulkDeleteConfirmText": "Are you sure you want to delete these {count} watched channels?",
+    "bulkDeleteButton": "Delete {count} Watched Channels",
+    "bulkDeleteNotification": "{count, plural, one {Watched channel deleted} other {# watched channels deleted}}",
+    "bulkDeletePartialNotification": "Deleted {succeeded} watched channel(s), {failed} failed"
   },
   "AuthComponents": {
     "validation": {
@@ -1037,6 +1071,13 @@
       "viewInfo": "View system info",
       "usedStorage": "Used Storage",
       "freeStorage": "{value} free",
+      "tempStorage": "Temp Directory Free",
+      "tempStorageTotal": "of {value} total",
+      "tempStorageUnknown": "Free space unavailable",
+      "storageWarningTitle": "Low storage: new archives paused",
+      "storageWarningDescription": "The temp directory is low on space. New archives are paused; in-flight archives will still finish.",
+      "storageCriticalTitle": "Critical storage: archiving stopped",
+      "storageCriticalDescription": "The temp directory is critically low on space. Live captures are being stopped and new archives are paused. Free up space to resume archiving.",
       "cpuCores": "CPU Cores",
       "totalMemory": "Total Memory",
       "users": "Users",
@@ -1066,6 +1107,7 @@
     "triggerError": "Error",
     "triggerIsLive": "Is Live",
     "triggerLiveEnded": "Live Ended",
+    "triggerSystemWarning": "System Warning",
     "triggersNone": "None",
     "actions": {
       "edit": "Edit",
@@ -1093,6 +1135,7 @@
       "triggerError": "Error",
       "triggerChannelIsLive": "Channel Is Live",
       "triggerChannelLiveEnded": "Channel Live Ended",
+      "triggerSystemWarning": "System Warning (e.g. low storage)",
       "messageLabel": "Message",
       "variablesLabel": "Variables:",
       "appriseSettingsTitle": "Apprise Settings",
@@ -1129,6 +1172,7 @@
       "eventError": "Error",
       "eventIsLive": "Channel Is Live",
       "eventLiveEnded": "Channel Live Ended",
+      "eventSystemWarning": "System Warning",
       "cancelButton": "Cancel",
       "sendButton": "Send Test"
     },

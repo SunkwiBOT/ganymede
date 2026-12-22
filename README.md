@@ -86,11 +86,28 @@ Ganymede consists of two docker containers:
 
 Feel free to use an existing Postgres database container if you don't want to spin new ones up.
 
-1. Download a copy of the `docker-compose.yml` file.
-2. Edit the `docker-compose.yml` file modifying the environment variables, see [environment variables](https://github.com/Zibbp/ganymede#environment-variables) for more information.
-3. Run `docker compose up -d`.
-4. Visit the address and port you specified for the frontend and login with username: `admin` password: `ganymede`.
+1. Download `compose.yaml` and `.env.example` into the same directory.
+2. Copy `.env.example` to `.env` and edit it: set the Twitch credentials, choose a database password, and set the host storage paths. See [environment variables](https://github.com/Zibbp/ganymede#environment-variables) for more information. Keep `.env` private: it contains credentials.
+3. Run `docker compose up -d` from that directory.
+4. Visit `http://<host>:4800` (or the port set by `GANYMEDE_PORT`) and log in with username: `admin` password: `ganymede`.
 5. Change the admin password _or_ create a new user, grant admin permissions on that user, and delete the admin user.
+
+#### Migrating an existing Compose installation
+
+Copy your existing settings and host and container paths into `.env` before starting the new Compose file. Keep the same Compose project directory, project name, and database storage path to use the existing data. If you used `-p` or `COMPOSE_PROJECT_NAME`, continue using the same project name. Remove or rename the old `docker-compose.yml` after adopting `compose.yaml`, and migrate any settings in an existing `docker-compose.override.yml` to `compose.override.yaml`. Changing `DB_USER`, `DB_PASS`, or `DB_NAME` in `.env` does not update an already initialized PostgreSQL database; keep its existing credentials or change them in PostgreSQL as well.
+
+Single-quote passwords containing `$` in `.env` to prevent Compose interpolation. For example, write `DB_PASS='pa$word'` to preserve the literal password `pa$word`.
+
+PostgreSQL is no longer published on host port 4801. If host access is needed, add a `compose.override.yaml` with a port mapping, preferably bound to localhost, and attach PostgreSQL to the default network as well as its internal database network:
+
+```yaml
+services:
+  ganymede-db:
+    ports:
+      - "127.0.0.1:4801:5432"
+    networks:
+      - default
+```
 
 #### Stop grace period
 
@@ -113,7 +130,7 @@ Images are published to ghcr.io. There are four types of tags available.
 
 The API container can be run as a non root user. To do so add `PUID` and `PGID` environment variables, setting the value to your user. Read [linuxserver's docs](https://docs.linuxserver.io/general/understanding-puid-and-pgid) about this for more information.
 
-Note: On startup the container will `chown` the config, temp, and logs directory. It will not recursively `chown` the `/data/videos` directory. Ensure the mounted `/data/videos` directory is readable by the set user.
+Note: On startup the container will `chown` the config, temp, and logs directories. It will not recursively `chown` the videos directory (`/data/videos` by default). Ensure the mounted videos directory is readable by the set user.
 
 If your storage does not support `chown`, such as an NFS or SMB mount (e.g. TrueNAS with NFSv4 ACLs), set `SKIP_CHOWN=true` to skip this step. Ensure the directories are already writable by the set user.
 
@@ -123,7 +140,9 @@ A configuration file is generate on initial start of Ganymede. By default the co
 
 ### Environment Variables
 
-The `docker-compose.yml` file has comments for each environment variable. Below is a list of all environment variables and their descriptions. See the [env.go](https://github.com/Zibbp/ganymede/blob/main/internal/config/env.go) file for a full list of all environment variables and their default values.
+The `.env.example` file documents the Compose settings and common environment variables. Below is a list of environment variables and their descriptions. See the [env.go](https://github.com/Zibbp/ganymede/blob/main/internal/config/env.go) file for a full list of all environment variables and their default values.
+
+In the Compose example, `GANYMEDE_PORT` sets the host port for the web interface (default `4800`). `VIDEOS_HOST_DIR`, `TEMP_HOST_DIR`, `LOGS_HOST_DIR`, `CONFIG_HOST_DIR`, and `DB_HOST_DIR` select the host storage locations. Relative paths are resolved from the Compose project directory. The corresponding application `*_DIR` values select paths inside the container. Shell variables take precedence over `.env` for Compose interpolation; directory paths and shared database credentials are passed to both services or mounts using those interpolated values. PostgreSQL uses a dedicated internal network shared with Ganymede; Ganymede also uses the default network for external connectivity.
 
 ##### Server
 
@@ -144,6 +163,7 @@ The `docker-compose.yml` file has comments for each environment variable. Below 
 | `DB_NAME`                               | Name of the database.                                                                                                                                                                                       |
 | `DB_SSL`                                | Whether to use SSL. Default: `disable`. See [DB SSL](https://github.com/Zibbp/ganymede/wiki/DB-SSL) for more information.                                                                                   |
 | `DB_SSL_ROOT_CERT`                      | _Optional_ Path to DB SSL root certificate. See [DB SSL](https://github.com/Zibbp/ganymede/wiki/DB-SSL) for more information.                                                                               |
+| `DB_MAX_CONNS`                          | _Optional_ Caps each Postgres pool. API and worker each open 2 pools, and the worker's task queue holds 1 more connection outside its pool, so the total is at most 4 × value + 1 (`5` allows 21). Low values queue requests under load. Minimum `2`. Default: library defaults. |
 | `TWITCH_CLIENT_ID`                      | Twitch application client ID.                                                                                                                                                                               |
 | `TWITCH_CLIENT_SECRET`                  | Twitch application client secret.                                                                                                                                                                           |
 | `OAUTH_ENABLED`                         | _Optional_ Wether OAuth is enabled `true` or `false`. Must have the other OAuth variables set if this is enabled.                                                                                           |
@@ -188,6 +208,63 @@ The `docker-compose.yml` file has comments for each environment variable. Below 
 
 
 ## Development
+
+There are two supported development paths: host-native development with [mise](https://mise.jdx.dev/) and Docker Compose, or the all-in-one devcontainer for VS Code/Codespaces.
+
+### Local development (mise + Docker Compose)
+
+Toolchains (Go 1.27, Node 26, air, golangci-lint) run natively on your machine via mise, along with ffmpeg/ffprobe for the API's metadata endpoints. PostgreSQL 18 and the pinned media toolchain for worker processing (FFmpeg, yt-dlp, TwitchDownloaderCLI) run in Docker Compose:
+
+```bash
+mise trust && mise install
+mise run setup    # seeds .env, starts the dev database, installs frontend dependencies
+mise run db       # PostgreSQL 18 on 127.0.0.1:5432 (idempotent; also starts it after setup)
+mise run server   # API server with live reload on :4000
+mise run web      # Next.js dev server
+mise run worker   # worker with live reload, inside the media image
+```
+
+The API server, web server, and worker are long-running services, so run each in its own terminal. The API can enqueue jobs without the worker, but nothing executes them until `mise run worker` is running.
+
+| Task                  | Description                                                        |
+| --------------------- | ------------------------------------------------------------------ |
+| `mise run setup`      | First-time setup: seed `.env`, start dev database, install frontend dependencies |
+| `mise run db`         | Start dev PostgreSQL 18 (127.0.0.1:5432)                          |
+| `mise run server`     | API server with live reload, native on the host                   |
+| `mise run web`        | Next.js dev server                                                 |
+| `mise run worker`     | Worker with live reload, inside the pinned media image             |
+| `mise run media -- <cmd>` | One-off command inside the media image, e.g. `ffmpeg -version` |
+| `mise run lint`       | golangci-lint (same major as CI)                                   |
+| `mise run test`       | Full test suite in Docker, the same `tests` stage CI builds        |
+| `mise run ent` / `mise run swagger` | Ent / Swagger codegen                              |
+| `mise run db:tui`     | River queue TUI against the dev database                           |
+| `mise run dev:chown`  | Reclaim `dev/` and `tmp/` from root-owned worker files              |
+
+`ffmpeg` and `ffprobe` are installed by mise because the host-native API uses them for the video information view and version reporting. `yt-dlp` and `TwitchDownloaderCLI` are only in the pinned media image. Run media processing inside the pinned image, for example `mise run media -- ffmpeg -version`. The worker runs there too: `mise run worker` starts it with live reload against the same database and `dev/` directories.
+
+`mise run setup` creates `dev/` and `tmp/` as your user. The worker container runs as root, so files and directories it creates under those bind mounts are root-owned. If the host server then cannot write or clean them up, stop the worker and reclaim them with `mise run dev:chown` (equivalent to `sudo chown -R "$(id -u):$(id -g)" dev tmp`). Run the recovery again after a later worker run creates new paths.
+
+Committed Compose files bind services to `127.0.0.1` only. For machine-specific overrides (LAN port publishing, different ports), use an untracked `compose.local.yml` — it is gitignored, and merging it requires Docker Compose >= 2.24.4 for `!override` support:
+
+```yaml
+# compose.local.yml (untracked)
+services:
+  db:
+    ports: !override ["0.0.0.0:5432:5432"] # expose the dev DB on the LAN
+```
+
+The mise tasks read `COMPOSE_FILE`, which defaults to `compose.dev.yml`. To merge the override, add this to an untracked `mise.local.toml`:
+
+```toml
+[env]
+COMPOSE_FILE = "compose.dev.yml:compose.local.yml"
+```
+
+If you invoke Compose directly instead of through mise, pass both files explicitly, for example `docker compose -f compose.dev.yml -f compose.local.yml up -d --wait db`.
+
+Personal mise overrides (tool versions, env) belong in an untracked `mise.local.toml`.
+
+### Devcontainer
 
 A [devcontainer](https://containers.dev/) is included for development. This container includes all the necessary tools to develop Ganymede. Once setup, the [Makefile](/Makefile) can be used to run the development environment.
 

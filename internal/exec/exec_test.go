@@ -1072,6 +1072,45 @@ func TestEnsureLiveHlsPlaylistAfterStreamVideoIDUpdate(t *testing.T) {
 	}
 }
 
+// The dev setup stores TEMP_DIR as a relative path. Rebuild probes write their
+// mini playlist outside the capture directory, so relative segment URIs would
+// resolve against the wrong directory.
+func TestEnsureLiveHlsPlaylistRebuildWithRelativeDir(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	const captureID = "capture"
+	dir := filepath.Join("relative", "capture")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("create capture directory: %v", err)
+	}
+	playlistPath := filepath.Join(dir, captureID+"-video.m3u8")
+	generate := osExec.CommandContext(t.Context(), "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+		"-f", "lavfi", "-i", "testsrc=size=160x120:rate=10:duration=4",
+		"-c:v", "libx264", "-preset", "ultrafast", "-g", "20",
+		"-hls_time", "2", "-hls_list_size", "0", "-hls_segment_type", "fmp4",
+		"-hls_fmp4_init_filename", captureID+"_init.mp4",
+		"-hls_segment_filename", filepath.Join(dir, captureID+"_segment%06d.m4s"),
+		"-f", "hls", playlistPath)
+	if out, err := generate.CombinedOutput(); err != nil {
+		t.Fatalf("generate capture: %v\n%s", err, out)
+	}
+	if err := os.Remove(playlistPath); err != nil {
+		t.Fatalf("remove capture playlist: %v", err)
+	}
+
+	rebuilt, err := EnsureLiveHlsPlaylist(t.Context(), dir, captureID)
+	if err != nil {
+		t.Fatalf("EnsureLiveHlsPlaylist with relative dir: %v", err)
+	}
+	body, err := os.ReadFile(rebuilt)
+	if err != nil {
+		t.Fatalf("read rebuilt playlist: %v", err)
+	}
+	if !strings.Contains(string(body), "#EXT-X-ENDLIST") {
+		t.Fatalf("rebuilt playlist is not finalized:\n%s", body)
+	}
+}
+
 func TestParseAdvancingFFmpegOutTime(t *testing.T) {
 	t.Parallel()
 
@@ -1162,9 +1201,63 @@ func TestSuperviseLiveArchiveCommandStallsWithoutProgress(t *testing.T) {
 
 	progress := make(chan int64)
 	close(progress)
-	err = superviseLiveArchiveCommand(context.Background(), cmd, done, progress, 25*time.Millisecond)
+	err = superviseLiveArchiveCommand(context.Background(), cmd, done, progress, 25*time.Millisecond, nil)
 	if !errors.Is(err, ErrLiveArchiveStalled) {
 		t.Fatalf("superviseLiveArchiveCommand() error = %v, want ErrLiveArchiveStalled", err)
+	}
+}
+
+func TestSuperviseLiveArchiveCommandStopsAfterRecoveryWindow(t *testing.T) {
+	t.Parallel()
+	cmd := osExec.Command("sh", "-c", "exec sleep 30")
+	cmd.SysProcAttr = liveArchiveProcessAttributes()
+	done, err := startArchiveCommand(cmd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if cmd.Process != nil {
+			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		}
+	})
+	recovery := testLiveHLSProxyWithWindow(t, 150*time.Millisecond)
+	recovery.failureDeadline("segment")
+	err = superviseLiveArchiveCommand(t.Context(), cmd, done, nil, 25*time.Millisecond, recovery)
+	if !errors.Is(err, ErrLiveHLSRecoveryExpired) {
+		t.Fatalf("superviseLiveArchiveCommand() error = %v, want ErrLiveHLSRecoveryExpired", err)
+	}
+}
+
+func TestSuperviseLiveArchiveCommandPausesStallCheckDuringRecovery(t *testing.T) {
+	t.Parallel()
+	cmd := osExec.Command("sh", "-c", "exec sleep 30")
+	cmd.SysProcAttr = liveArchiveProcessAttributes()
+	done, err := startArchiveCommand(cmd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) })
+	recovery := testLiveHLSProxy(t)
+	recovery.failureDeadline("segment")
+	result := make(chan error, 1)
+	go func() {
+		result <- superviseLiveArchiveCommand(t.Context(), cmd, done, nil, 40*time.Millisecond, recovery)
+	}()
+	select {
+	case err := <-result:
+		t.Fatalf("capture stopped before recovery: %v", err)
+	case <-time.After(120 * time.Millisecond):
+	}
+	if !recovery.clearFailure("segment") {
+		t.Fatal("recovery expired unexpectedly")
+	}
+	select {
+	case err := <-result:
+		if !errors.Is(err, ErrLiveArchiveStalled) {
+			t.Fatalf("capture error = %v, want resumed stall watchdog", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("stall watchdog did not resume after recovery")
 	}
 }
 
@@ -1205,7 +1298,7 @@ func TestSuperviseLiveArchiveCommandResetsTimeoutOnProgress(t *testing.T) {
 		}
 	}()
 
-	err = superviseLiveArchiveCommand(ctx, cmd, done, progress, 40*time.Millisecond)
+	err = superviseLiveArchiveCommand(ctx, cmd, done, progress, 40*time.Millisecond, nil)
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("superviseLiveArchiveCommand() error = %v, want context deadline", err)
 	}

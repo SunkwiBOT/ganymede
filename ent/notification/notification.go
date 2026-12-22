@@ -33,6 +33,8 @@ const (
 	FieldTriggerIsLive = "trigger_is_live"
 	// FieldTriggerLiveEnded holds the string denoting the trigger_live_ended field in the database.
 	FieldTriggerLiveEnded = "trigger_live_ended"
+	// FieldTriggerSystemWarning holds the string denoting the trigger_system_warning field in the database.
+	FieldTriggerSystemWarning = "trigger_system_warning"
 	// FieldVideoSuccessTemplate holds the string denoting the video_success_template field in the database.
 	FieldVideoSuccessTemplate = "video_success_template"
 	// FieldLiveSuccessTemplate holds the string denoting the live_success_template field in the database.
@@ -43,6 +45,8 @@ const (
 	FieldIsLiveTemplate = "is_live_template"
 	// FieldLiveEndedTemplate holds the string denoting the live_ended_template field in the database.
 	FieldLiveEndedTemplate = "live_ended_template"
+	// FieldSystemWarningTemplate holds the string denoting the system_warning_template field in the database.
+	FieldSystemWarningTemplate = "system_warning_template"
 	// FieldAppriseUrls holds the string denoting the apprise_urls field in the database.
 	FieldAppriseUrls = "apprise_urls"
 	// FieldAppriseTitle holds the string denoting the apprise_title field in the database.
@@ -73,11 +77,13 @@ var Columns = []string{
 	FieldTriggerError,
 	FieldTriggerIsLive,
 	FieldTriggerLiveEnded,
+	FieldTriggerSystemWarning,
 	FieldVideoSuccessTemplate,
 	FieldLiveSuccessTemplate,
 	FieldErrorTemplate,
 	FieldIsLiveTemplate,
 	FieldLiveEndedTemplate,
+	FieldSystemWarningTemplate,
 	FieldAppriseUrls,
 	FieldAppriseTitle,
 	FieldAppriseType,
@@ -114,6 +120,8 @@ var (
 	DefaultTriggerIsLive bool
 	// DefaultTriggerLiveEnded holds the default value on creation for the "trigger_live_ended" field.
 	DefaultTriggerLiveEnded bool
+	// DefaultTriggerSystemWarning holds the default value on creation for the "trigger_system_warning" field.
+	DefaultTriggerSystemWarning bool
 	// DefaultVideoSuccessTemplate holds the default value on creation for the "video_success_template" field.
 	DefaultVideoSuccessTemplate string
 	// VideoSuccessTemplateValidator is a validator for the "video_success_template" field. It is called by the builders before save.
@@ -134,6 +142,10 @@ var (
 	DefaultLiveEndedTemplate string
 	// LiveEndedTemplateValidator is a validator for the "live_ended_template" field. It is called by the builders before save.
 	LiveEndedTemplateValidator func(string) error
+	// DefaultSystemWarningTemplate holds the default value on creation for the "system_warning_template" field.
+	DefaultSystemWarningTemplate string
+	// SystemWarningTemplateValidator is a validator for the "system_warning_template" field. It is called by the builders before save.
+	SystemWarningTemplateValidator func(string) error
 	// DefaultAppriseUrls holds the default value on creation for the "apprise_urls" field.
 	DefaultAppriseUrls string
 	// AppriseUrlsValidator is a validator for the "apprise_urls" field. It is called by the builders before save.
@@ -287,6 +299,11 @@ func ByTriggerLiveEnded(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTriggerLiveEnded, opts...).ToFunc()
 }
 
+// ByTriggerSystemWarning orders the results by the trigger_system_warning field.
+func ByTriggerSystemWarning(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTriggerSystemWarning, opts...).ToFunc()
+}
+
 // ByVideoSuccessTemplate orders the results by the video_success_template field.
 func ByVideoSuccessTemplate(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVideoSuccessTemplate, opts...).ToFunc()
@@ -310,6 +327,11 @@ func ByIsLiveTemplate(opts ...sql.OrderTermOption) OrderOption {
 // ByLiveEndedTemplate orders the results by the live_ended_template field.
 func ByLiveEndedTemplate(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLiveEndedTemplate, opts...).ToFunc()
+}
+
+// BySystemWarningTemplate orders the results by the system_warning_template field.
+func BySystemWarningTemplate(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSystemWarningTemplate, opts...).ToFunc()
 }
 
 // ByAppriseUrls orders the results by the apprise_urls field.

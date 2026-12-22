@@ -7,59 +7,37 @@ import {
   Center,
   Stack,
   Text,
-  useComputedColorScheme,
   useMantineTheme,
 } from "@mantine/core";
 import { useFullscreenDocument, useMediaQuery } from "@mantine/hooks";
 import { IconAlertCircle, IconRefresh } from "@tabler/icons-react";
 import { env } from "next-runtime-env";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 import LiveStreamPlayer from "@/app/components/videos/LiveStreamPlayer";
 import TemporaryLiveTitleBar from "@/app/components/videos/TemporaryLiveTitleBar";
+import TwitchLiveChat from "@/app/components/videos/TwitchLiveChat";
 import GanymedeLoadingText from "@/app/components/utils/GanymedeLoadingText";
 import { useLivePlayback } from "@/app/hooks/useLivePlayback";
 import useSettingsStore from "@/app/store/useSettingsStore";
+import useTheaterModeStore from "@/app/store/useTheaterModeStore";
 import classes from "./LivePage.module.css";
 
 interface TwitchLivePageProps {
   login: string;
 }
 
-function TwitchLiveChat({ login }: { login: string }) {
-  const [parentHost, setParentHost] = useState<string | null>(null);
-  const computedColorScheme = useComputedColorScheme("dark", {
-    getInitialValueInEffect: true,
-  });
-
-  useEffect(() => {
-    setParentHost(window.location.hostname);
-  }, []);
-
-  const chatSrc = useMemo(() => {
-    if (!parentHost) {
-      return "";
-    }
-
-    const params = new URLSearchParams({ parent: parentHost });
-    if (computedColorScheme === "dark") {
-      params.append("darkpopout", "");
-    }
-
-    return `https://www.twitch.tv/embed/${encodeURIComponent(login)}/chat?${params.toString()}`;
-  }, [computedColorScheme, login, parentHost]);
-
-  if (!chatSrc) {
-    return null;
+function resolvePlaybackURL(playbackURL: string): string {
+  if (/^https?:\/\//i.test(playbackURL)) {
+    return playbackURL;
   }
 
-  return (
-    <iframe
-      className={classes.twitchChatEmbed}
-      src={chatSrc}
-      title={`Twitch chat ${login}`}
-    />
-  );
+  const apiBase = (env("NEXT_PUBLIC_API_URL") ?? "").replace(/\/$/, "");
+  const playbackPath = playbackURL.startsWith("/")
+    ? playbackURL
+    : `/${playbackURL}`;
+
+  return `${apiBase}${playbackPath}`;
 }
 
 export default function TwitchLivePage({ login }: TwitchLivePageProps) {
@@ -67,36 +45,26 @@ export default function TwitchLivePage({ login }: TwitchLivePageProps) {
   const theme = useMantineTheme();
   const isMobile = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
   const { fullscreen } = useFullscreenDocument();
-  const videoTheaterMode = useSettingsStore(
-    (state) => state.videoTheaterMode,
-  );
+  const videoTheaterMode = useTheaterModeStore((state) => state.active);
+  const setTheaterModeActive = useTheaterModeStore((state) => state.setActive);
   const hideChat = useSettingsStore((state) => state.hideChat);
   const chatOnLeft = useSettingsStore((state) => state.chatOnLeft);
   const { data, isPending, isError, refetch, isFetching } =
     useLivePlayback(login);
 
-  const playerSrc = useMemo(() => {
-    if (!data?.playback_url) {
-      return "";
-    }
-
-    if (/^https?:\/\//i.test(data.playback_url)) {
-      return data.playback_url;
-    }
-
-    const apiBase = (env("NEXT_PUBLIC_API_URL") ?? "").replace(/\/$/, "");
-    const playbackPath = data.playback_url.startsWith("/")
-      ? data.playback_url
-      : `/${data.playback_url}`;
-
-    return `${apiBase}${playbackPath}`;
-  }, [data?.playback_url]);
+  const playerSrc = data?.playback_url
+    ? resolvePlaybackURL(data.playback_url)
+    : "";
 
   useEffect(() => {
     if (data?.title) {
       document.title = data.title;
     }
   }, [data?.title]);
+
+  useEffect(() => {
+    return () => setTheaterModeActive(false);
+  }, [login, setTheaterModeActive]);
 
   if (isPending) {
     return <GanymedeLoadingText message={t("loadingPlayer")} />;

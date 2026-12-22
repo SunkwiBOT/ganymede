@@ -2,14 +2,18 @@ import { Gesture } from '@videojs/react';
 
 export interface LiveVideoGesturesProps {
   disabled?: boolean | undefined;
+  dvr?: boolean;
 }
 
-export function LiveVideoGestures({ disabled = false }: LiveVideoGesturesProps = {}) {
+export function LiveVideoGestures({ disabled = false, dvr = true }: LiveVideoGesturesProps = {}) {
   return (
     <>
       <Gesture disabled={disabled} type="tap" action="togglePaused" pointer="mouse" region="center" />
       <Gesture disabled={disabled} type="tap" action="toggleControls" pointer="touch" />
+      {/* Double tap to seek, as in the VOD player. */}
+      <Gesture disabled={disabled || !dvr} type="doubletap" action="seekStep" region="left" />
       <Gesture disabled={disabled} type="doubletap" action="toggleFullscreen" region="center" />
+      <Gesture disabled={disabled || !dvr} type="doubletap" action="seekStep" region="right" />
     </>
   );
 }
