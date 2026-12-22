@@ -416,6 +416,7 @@ func TestApiKeyHTTP(t *testing.T) {
 			Type:             utils.Archive,
 			Title:            "Notes test video",
 			Duration:         60,
+			Status:           utils.ArchiveCompleted,
 			WebThumbnailPath: "/tmp/notes-test-thumb.png",
 			VideoPath:        "/tmp/notes-test-video.mp4",
 			StreamedAt:       time.Now().UTC().Format(time.RFC3339),
